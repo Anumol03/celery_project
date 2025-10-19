@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Status - User Management{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'csv_upload' %}">Upload CSV</a></li>
+<li class="breadcrumb-item active">Upload Status</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Upload Status</h5>
+                <span class="badge" id="statusBadge">
+                    {% if upload.status == 'completed' %}bg-success
+                    {% elif upload.status == 'failed' %}bg-danger
+                    {% elif upload.status == 'processing' %}bg-warning
+                    {% elif upload.status == 'partial' %}bg-info
+                    {% else %}bg-secondary{% endif %}">
+                    {{ upload.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <strong>File:</strong> {{ upload.file.name }}<br>
+                        <strong>Uploaded:</strong> {{ upload.created_at|date:"M d, Y H:i" }}<br>
+                        <strong>Total Rows:</strong> <span id="totalRows">{{ upload.total_rows|default:"0" }}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Successful:</strong> <span id="successfulCount">{{ upload.successful_rows }}</span><br>
+                        <strong>Failed:</strong> <span id="failedCount">{{ upload.failed_rows }}</span><br>
+                        {% if upload.completed_at %}
+                        <strong>Completed:</strong> <span id="completedAt">{{ upload.completed_at|date:"M d, Y H:i" }}</span>
+                        {% else %}
+                        <strong>Completed:</strong> <span id="completedAt">-</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Progress Section -->
+                <div id="progressSection" class="mb-4 {% if upload.status != 'processing' %}d-none{% endif %}">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span id="progressMessage">Processing your CSV file...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress" style="height: 20px;">
+                        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                             role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                    <div class="mt-2 text-center">
+                        <small id="progressDetails" class="text-muted">Processing row 0 of 0</small>
+                    </div>
+                </div>
+
+                <!-- Processing Spinner -->
+                {% if upload.status == 'processing' %}
+                <div id="processingSpinner" class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Processing...</span>
+                    </div>
+                    <p class="mt-2" id="processingMessage">Processing your CSV file. Please wait...</p>
+                </div>
+                {% endif %}
+
+                <!-- Results Section -->
+                <div id="resultsSection" class="{% if upload.status == 'processing' %}d-none{% endif %}">
+                    {% if upload.error_report %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Some rows failed to process.
+                        <a href="{% url 'download_report' upload.id %}" class="alert-link">
+                            Download error report
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    {% if upload.status == 'completed' %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle me-2"></i>
+                        CSV processing completed successfully!
+                    </div>
+                    {% endif %}
+
+                    {% if upload.status == 'failed' %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-times-circle me-2"></i>
+                        CSV processing failed. Please check your file format and try again.
+                    </div>
+                    {% endif %}
+
+                    {% if upload.status == 'partial' %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        CSV processing completed with some errors.
+                        <a href="{% url 'download_report' upload.id %}" class="alert-link">
+                            Download error report
+                        </a> to see details.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                    <a href="{% url 'csv_upload' %}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Upload Another File
+                    </a>
+                    <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-users me-2"></i>View Users
+                    </a>
+                    {% if upload.file %}
+                    <a href="{% url 'download_original_csv' upload.id %}" class="btn btn-info">
+                        <i class="fas fa-download me-2"></i>Download Original CSV
+                    </a>
+                    {% endif %}
+                    {% if upload.error_report %}
+                    <a href="{% url 'download_report' upload.id %}" class="btn btn-warning">
+                        <i class="fas fa-file-excel me-2"></i>Download Error Report
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let pollingInterval;
+    let uploadId = {{ upload.id }};
+
+    function updateProgress(data) {
+        // Update status badge
+        const statusBadge = document.getElementById('statusBadge');
+        statusBadge.className = 'badge bg-' + getStatusColor(data.status);
+        statusBadge.textContent = getStatusText(data.status);
+
+        // Update progress bar
+        if (data.total_rows > 0) {
+            const progressPercent = Math.round((data.current_row / data.total_rows) * 100);
+            const progressBar = document.getElementById('progressBar');
+            const progressPercentSpan = document.getElementById('progressPercent');
+
+            if (progressBar) {
+                progressBar.style.width = progressPercent + '%';
+                progressBar.setAttribute('aria-valuenow', progressPercent);
+            }
+            if (progressPercentSpan) {
+                progressPercentSpan.textContent = progressPercent + '%';
+            }
+        }
+
+        // Update counts
+        document.getElementById('totalRows').textContent = data.total_rows || 0;
+        document.getElementById('successfulCount').textContent = data.successful_count || 0;
+        document.getElementById('failedCount').textContent = data.failed_count || 0;
+
+        // Update messages
+        const progressMessage = document.getElementById('progressMessage');
+        const processingMessage = document.getElementById('processingMessage');
+        const progressDetails = document.getElementById('progressDetails');
+
+        if (progressMessage) progressMessage.textContent = data.message;
+        if (processingMessage) processingMessage.textContent = data.message;
+        if (progressDetails) {
+            progressDetails.textContent = `Processing row ${data.current_row} of ${data.total_rows}`;
+        }
+
+        // Show/hide sections based on status
+        const progressSection = document.getElementById('progressSection');
+        const processingSpinner = document.getElementById('processingSpinner');
+        const resultsSection = document.getElementById('resultsSection');
+
+        if (data.status === 'processing') {
+            if (progressSection) progressSection.classList.remove('d-none');
+            if (processingSpinner) processingSpinner.classList.remove('d-none');
+            if (resultsSection) resultsSection.classList.add('d-none');
+        } else {
+            if (progressSection) progressSection.classList.add('d-none');
+            if (processingSpinner) processingSpinner.classList.add('d-none');
+            if (resultsSection) resultsSection.classList.remove('d-none');
+
+            // Stop polling when completed
+            if (['completed', 'failed', 'partial'].includes(data.status)) {
+                clearInterval(pollingInterval);
+                // Reload page to show final results
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            }
+        }
+
+        // Update completed time if available
+        if (data.completed_at) {
+            document.getElementById('completedAt').textContent = new Date(data.completed_at).toLocaleString();
+        }
+    }
+
+    function getStatusColor(status) {
+        const colors = {
+            'pending': 'secondary',
+            'processing': 'warning',
+            'completed': 'success',
+            'failed': 'danger',
+            'partial': 'info'
+        };
+        return colors[status] || 'secondary';
+    }
+
+    function getStatusText(status) {
+        const texts = {
+            'pending': 'Pending',
+            'processing': 'Processing',
+            'completed': 'Completed',
+            'failed': 'Failed',
+            'partial': 'Partial Success'
+        };
+        return texts[status] || status;
+    }
+
+    function checkProgress() {
+        fetch(`/upload-progress/${uploadId}/`)
+            .then(response => response.json())
+            .then(data => {
+                updateProgress(data);
+            })
+            .catch(error => {
+                console.error('Error checking progress:', error);
+            });
+    }
+
+    // Start polling
+    if (['pending', 'processing'].includes('{{ upload.status }}')) {
+        pollingInterval = setInterval(checkProgress, 1000); // Poll every second
+        checkProgress(); // Initial check
+    }
+
+    // Clean up on page unload
+    window.addEventListener('beforeunload', function() {
+        if (pollingInterval) {
+            clearInterval(pollingInterval);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,2 @@
+row,name,email,wallet_balance,error
+6,cmke,,,Email is required; Wallet balance is required

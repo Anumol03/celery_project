@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - User Management{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a></li>
+<li class="breadcrumb-item active">Dashboard</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="h3 mb-4">Dashboard</h1>
+    </div>
+</div>
+
+<!-- Wallet Summary -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="wallet-summary">
+            <div class="row">
+                <div class="col-md-4 text-center">
+                    <h3>₹{{ total_wallet_balance }}</h3>
+                    <p class="mb-0">Total Wallet Balance</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <h3>₹{{ active_users_balance }}</h3>
+                    <p class="mb-0">Active Users Balance</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <h3>₹{{ expired_users_balance }}</h3>
+                    <p class="mb-0">Expired Users Balance</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ total_users }}</h4>
+                        <p class="mb-0">Total Users</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ active_users }}</h4>
+                        <p class="mb-0">Active Users</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-user-check fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ expired_users }}</h4>
+                        <p class="mb-0">Expired Users</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-user-times fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>10</h4>
+                        <p class="mb-0">Max Limit</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Recent CSV Uploads</h5>
+                <a href="{% url 'csv_upload' %}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-upload me-1"></i>New Upload
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_uploads %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>File</th>
+                                <th>Status</th>
+                                <th>Results</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for upload in recent_uploads %}
+                            <tr>
+                                <td>{{ upload.id }}</td>
+                                <td>
+                                    <small>{{ upload.original_filename|default:upload.file.name }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge
+                                        {% if upload.status == 'completed' %}bg-success
+                                        {% elif upload.status == 'failed' %}bg-danger
+                                        {% elif upload.status == 'processing' %}bg-warning
+                                        {% elif upload.status == 'partial' %}bg-info
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ upload.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if upload.status != 'pending' %}
+                                    {{ upload.successful_rows }}/{{ upload.total_rows }} successful
+                                    {% endif %}
+                                </td>
+                                <td>{{ upload.created_at|date:"M d, Y H:i" }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'upload_status' upload.id %}" class="btn btn-outline-primary" title="View Status">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% if upload.file %}
+                                        <a href="{% url 'download_original_csv' upload.id %}" class="btn btn-outline-info" title="Download Original CSV">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        {% endif %}
+                                        {% if upload.error_report %}
+                                        <a href="{% url 'download_report' upload.id %}" class="btn btn-outline-warning" title="Download Error Report">
+                                            <i class="fas fa-file-excel"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-file-csv fa-3x text-muted mb-3"></i>
+                    <h5>No recent uploads</h5>
+                    <p class="text-muted">Get started by uploading your first CSV file.</p>
+                    <a href="{% url 'csv_upload' %}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Upload CSV
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'user_create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add New User
+                    </a>
+                    <a href="{% url 'csv_upload' %}" class="btn btn-success">
+                        <i class="fas fa-upload me-2"></i>Upload CSV
+                    </a>
+                    <a href="{% url 'user_list' %}" class="btn btn-info">
+                        <i class="fas fa-list me-2"></i>View All Users
+                    </a>
+                    <a href="{% url 'download_template' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-download me-2"></i>Download Template
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Upload Statistics</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_uploads %}
+                {% with total_uploads=recent_uploads|length %}
+                {% with successful_uploads=recent_uploads|length %}
+                <div class="mb-3">
+                    <strong>Total Uploads:</strong> {{ total_uploads }}<br>
+                    <strong>Successful:</strong> {{ recent_uploads|length }}<br>
+                    <strong>Last Upload:</strong> {{ recent_uploads.0.created_at|timesince }} ago
+                </div>
+                {% endwith %}
+                {% endwith %}
+                {% else %}
+                <p class="text-muted mb-0">No upload statistics available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

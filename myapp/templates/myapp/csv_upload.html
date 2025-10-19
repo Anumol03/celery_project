@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload CSV - User Management{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a></li>
+<li class="breadcrumb-item active">Upload CSV</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Upload Users CSV</h5>
+            </div>
+            <div class="card-body">
+                <div class="upload-area mb-4" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                    <h5>Drag & Drop your CSV file here</h5>
+                    <p class="text-muted">or click to browse</p>
+                    <form method="post" enctype="multipart/form-data" id="uploadForm">
+                        {% csrf_token %}
+                        <input type="file" name="csv_file" id="csvFile" accept=".csv" required
+                               class="form-control d-none">
+                        <button type="button" class="btn btn-primary mt-2"
+                                onclick="document.getElementById('csvFile').click()">
+                            <i class="fas fa-folder-open me-2"></i>Browse Files
+                        </button>
+                    </form>
+                </div>
+
+                <div id="fileInfo" class="d-none">
+                    <div class="alert alert-info">
+                        <i class="fas fa-file-csv me-2"></i>
+                        <strong id="fileName"></strong>
+                        <button type="button" class="btn-close float-end"
+                                onclick="clearFile()"></button>
+                    </div>
+                    <button type="submit" form="uploadForm" class="btn btn-success w-100">
+                        <i class="fas fa-upload me-2"></i>Start Upload
+                    </button>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>CSV Format Requirements:</h6>
+                        <ul class="small">
+                            <li>File must be in CSV format</li>
+                            <li>Include headers: <code>name</code>, <code>email</code>, <code>wallet_balance</code></li>
+                            <li>Email addresses must be unique</li>
+                            <li>Wallet balance must be positive</li>
+                            <li>Maximum 10 users allowed in total</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Example CSV:</h6>
+                        <div class="bg-light p-3 rounded small">
+                            <code>
+                                name,email,wallet_balance<br>
+                                John Doe,john@example.com,100.00<br>
+                                Jane Smith,jane@example.com,150.50
+                            </code>
+                        </div>
+                        <a href="{% url 'download_template' %}" class="btn btn-outline-primary btn-sm mt-2">
+                            <i class="fas fa-download me-1"></i>Download Template
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('csvFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileInfo').classList.remove('d-none');
+        }
+    });
+
+    function clearFile() {
+        document.getElementById('csvFile').value = '';
+        document.getElementById('fileInfo').classList.add('d-none');
+    }
+
+    // Auto-submit form when file is selected (optional)
+    document.getElementById('csvFile').addEventListener('change', function() {
+        if (this.files.length > 0) {
+            // document.getElementById('uploadForm').submit();
+        }
+    });
+</script>
+{% endblock %}

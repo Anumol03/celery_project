@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ user.name }} - User Management{% endblock %}
+
+{% block breadcrumbs %}
+<li class="breadcrumb-item"><a href="{% url 'home' %}"><i class="fas fa-home"></i> Home</a></li>
+<li class="breadcrumb-item"><a href="{% url 'user_list' %}">Users</a></li>
+<li class="breadcrumb-item active">{{ user.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">User Details</h5>
+                <div>
+                    {% if user.is_expired %}
+                    <span class="badge bg-danger">Expired</span>
+                    {% else %}
+                    <span class="badge bg-success">Active</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>Basic Information</h6>
+                        <p><strong>Name:</strong> {{ user.name }}</p>
+                        <p><strong>Email:</strong> {{ user.email }}</p>
+                        <p><strong>Wallet Balance:</strong> ₹{{ user.wallet_balance }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Status Information</h6>
+                        <p><strong>Status:</strong>
+                            {% if user.is_expired %}
+                            <span class="text-danger">Expired</span>
+                            {% else %}
+                            <span class="text-success">Active</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Expired Date:</strong>
+                            {% if user.expired_date %}
+                            {{ user.expired_date|date:"M d, Y H:i" }}
+                            {% else %}
+                            <span class="text-muted">Not expired</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Created:</strong> {{ user.created_at|date:"M d, Y H:i" }}</p>
+                        <p><strong>Last Updated:</strong> {{ user.updated_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{% url 'user_list' %}" class="btn btn-secondary me-md-2">
+                        <i class="fas fa-arrow-left me-2"></i>Back to List
+                    </a>
+                    <a href="{% url 'user_update' user.id %}" class="btn btn-primary me-md-2">
+                        <i class="fas fa-edit me-2"></i>Edit User
+                    </a>
+
+                    {% if user.is_expired %}
+                    <form method="post" action="{% url 'revert_user_alive' user.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success me-md-2" onclick="return confirm('Revert {{ user.name }} to active status? ₹1 will be refunded to all active users.')">
+                            <i class="fas fa-undo me-2"></i>Revert to Active
+                        </button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="{% url 'mark_user_expired' user.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning me-md-2" onclick="return confirm('Mark {{ user.name }} as expired? ₹1 will be deducted from all active users.')">
+                            <i class="fas fa-ban me-2"></i>Mark as Expired
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="fas fa-trash me-2"></i>Delete User
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete user <strong>{{ user.name }}</strong>? This action cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'user_delete' user.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

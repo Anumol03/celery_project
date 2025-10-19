@@ -1,0 +1,6 @@
+row,name,email,wallet_balance,error
+2,John Doe,john@example.com,100,User with this email already exists
+3,Jane Smith,jane@example.com,150.5,User with this email already exists
+4,ncnwci,ncu@gmail.com,120,User with this email already exists
+5,djeidji,jeded@gmail.com,500,User with this email already exists
+6,cmke,,,Email is required; Wallet balance is required

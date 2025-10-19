@@ -1,0 +1,216 @@
+User Management System
+ A professional Django-based user management system with CSV upload 
+functionality, real-time notifications, wallet balance management, and background 
+task processing using Celery and Redis.
+ 🚀Features
+ •User Management: CRUD operations for users with wallet balance tracking
+ •CSV Bulk Upload: Upload users via CSV with real-time progress tracking
+ •Wallet Management: Automatic ₹1 deduction/refund when users are marked 
+expired/alive
+ •Real-time Notifications: Live progress updates and system notifications
+ •Background Processing: Celery tasks for CSV processing and notifications
+ •Responsive Design: Mobile-friendly interface with Bootstrap
+ •Admin Panel: Django Jazzmin admin interface
+ •Redis Caching: Fast progress tracking and session management
+ 🛠
+ ️Prerequisites
+ •Python 3.8+
+ •Redis Server
+ •Virtual Environment (recommended)
+ 📦Installation
+ 1. Clone the Repository
+ bash
+ git clone <your-repository-url>
+ cd celery_project
+ 2. Create Virtual Environment
+ bash
+ # Windows
+ python -m venv env
+ env\Scripts\activate
+# Mac/Linux
+ python3 -m venv env
+ source env/bin/activate
+ 3. Install Dependencies
+ bash
+ pip install -r requirements.txt
+ 4. Create Environment File
+ Create a 
+bash
+ .env file in the project root with the following content:
+ # Django Settings
+ SECRET_KEY=your-production-secret-key-change-this-in-production
+ DEBUG=True
+ ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+ # Celery Settings
+ CELERY_BROKER_URL=redis://localhost:6379/0
+ # Database
+ DATABASE_URL=sqlite:///db.sqlite3
+ 5. Database Setup
+ bash
+ python manage.py migrate
+ Default Admin Credentials:
+ •Username: 
+admin
+ •Password: 
+123
+ 🔧Configuration
+ The application is already configured with:
+ •SQLite database
+•Redis for Celery broker
+ •Django Jazzmin admin theme
+ •Static files configuration
+ 🚀Running the Application
+ 1. Start Redis Server
+ Windows:
+ bash
+ # Method 1: Using Redis Windows Service (if installed)
+ redis-server
+ # Method 3: Download Redis for Windows from:
+ # https://github.com/microsoftarchive/redis/releases
+ # Then run redis-server.exe
+ Mac:
+ bash
+ # Using Homebrew
+ brew services start redis
+ # Or run directly
+ redis-server
+ Linux (Ubuntu/Debian):
+ bash
+ # Install Redis
+ sudo apt update
+ sudo apt install redis-server
+ # Start Redis service
+ sudo systemctl start redis-server
+ sudo systemctl enable redis-server
+ Check Redis Status:
+ bash
+ # Check if Redis is running
+ redis-cli ping
+# Should return: PONG
+ # Check Redis info
+ redis-cli info server
+ 2. Start Celery Worker
+ Open a NEW terminal window/tab and run:
+ bash
+ # Activate virtual environment first
+ # Windows:
+ env\Scripts\activate
+ # Mac/Linux:
+ source env/bin/activate
+ # Start Celery worker
+ celery -A celery_project worker --loglevel=info --pool=solo
+ Important Notes for Celery:
+ •Keep this terminal open while the application is running
+ •The --pool=solo flag is required for Windows compatibility
+ •You should see output like:
+ text-------------- celery@YourComputer v5.3.4 (emerald-rush)--- ***** ------- ******* ---- [config]- ** ---------- .> app:         
+celery_project:0x...- ** ---------- .> transport:   redis://localhost:6379/0- ** ---------- .> results:     
+disabled://- *** --- * --- .> concurrency: 1 (solo)-- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)--- ***** ----- 
+3. Start Django Development Server
+ Open another NEW terminal window/tab and run:
+ bash
+ # Activate virtual environment first
+# Windows:
+ env\Scripts\activate
+ # Mac/Linux:
+ source env/bin/activate
+ # Start Django server
+ python manage.py runserver
+ You should see:
+ text
+ Watching for file changes with StatReloader
+ Performing system checks...
+ System check identified no issues (0 silenced).
+ October 18, 2024 - 16:02:36
+ Django version 5.2.7, using settings 'celery_project.settings'
+ Starting development server at http://127.0.0.1:8000/
+ Quit the server with CTRL-BREAK.
+ 🌐Access the Application
+ Main Website
+ •URL: http://127.0.0.1:8000
+ •Features: User management, CSV upload, dashboard
+ Admin Panel
+ •URL: http://127.0.0.1:8000/admin
+ •Username: 
+admin
+ •Password: 
+123
+ 📋How to Use the Website
+ 1. Dashboard
+ •View total users, active/expired counts
+ •Check wallet balance summaries
+•See recent CSV uploads
+ •Quick access to common actions
+ 2. User Management
+ •View All Users: Click "Users" in navbar
+ •Add User: Click "Add New User" button
+ ✏
+ ️
+ •Edit User: Click edit icon ( ) in user list
+ 👁
+ ️
+ •View Details: Click view icon ( ) in user list
+ 🚫
+ •Mark as Expired: Click ban icon ( ) - deducts ₹1 from all active users
+ ↩
+ ️
+ •Revert to Active: Click undo icon ( ) - refunds ₹1 to all active users
+ 🗑
+ ️
+ •Delete User: Click trash icon ( )
+ 3. CSV Upload
+ 1.Click "Upload CSV" in navbar
+ 2.Download template for correct format
+ 3.Upload your CSV file
+ 4.Monitor real-time progress
+ 5.Download error report if any rows fail
+ CSV Format Requirements:
+ csv
+ name,email,wallet_balance
+ John Doe,john@example.com,100.00
+ Jane Smith,jane@example.com,150.50
+ Validation Rules:
+ •All fields are required
+ •Email must be unique and valid format
+ •Wallet balance must be positive number
+ •Maximum 10 users allowed in total
+ 4. Notifications
+ •Click bell icon (
+ 🔔
+ ) in navbar to view notifications
+ •Notifications for user actions and CSV uploads
+•Red badge shows unread count
+ 🗃
+ ️Database
+ The project uses SQLite by default as configured in the 
+Database Operations
+ bash
+ # Create migrations
+ python manage.py makemigrations
+ # Apply migrations
+ python manage.py migrate
+ # Check database status
+ python manage.py check
+ Troubleshooting
+ Common Issues
+ 1.Redis Connection Error
+ bash
+ # Check if Redis is running
+ redis-cli ping
+ # If not "PONG", start Redis service
+ 2.Celery Not Processing Tasks
+ •Ensure Redis is running
+ •Check Celery worker is started with 
+.env file.--pool=solo on Windows
+ •Verify virtual environment is activated in all terminals
+ 3.CSV Upload Stuck on "Pending"
+ •Check Celery worker is running
+ •Verify Redis connection
+ •Check terminal output for errors
+ 4.Static Files Not Loading
+ bash
+python manage.py collectstatic
+ 5.Port Already in Use
+ bash
+ # Use different port
+ python manage.py runserver 8001
